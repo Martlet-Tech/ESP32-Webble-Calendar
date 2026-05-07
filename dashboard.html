@@ -27,14 +27,20 @@
 
     <!-- Screen Tabs -->
     <div class="tab-bar">
-      <button class="tab-btn active" data-tab="screen4">黑白红黄 (416&times;240 横屏)</button>
+      <button class="tab-btn active" data-tab="screen4">黑白红黄 (240&times;416)</button>
       <button class="tab-btn" data-tab="screen6">六色 (400&times;600)</button>
     </div>
 
     <!-- 4-Color Screen -->
     <div id="screen4" class="tab-panel active">
       <div class="screen-info">
-        <span>分辨率: 416&times;240 (横屏) | 颜色: 黑 白 黄 红</span>
+        <span>分辨率: 240&times;416 | 颜色: 黑 白 黄 红</span>
+      </div>
+      <div class="calendar-toggle-row">
+        <span class="toggle-label">日历模式</span>
+        <div class="toggle-switch" id="calendarToggle4" onclick="toggleCalendarMode('4c')">
+          <div class="toggle-knob"></div>
+        </div>
       </div>
       <div class="workflow">
         <section class="wf-step">
@@ -83,6 +89,12 @@
     <div id="screen6" class="tab-panel">
       <div class="screen-info">
         <span>分辨率: 400&times;600 | 颜色: 黑 白 黄 红 蓝 绿</span>
+      </div>
+      <div class="calendar-toggle-row">
+        <span class="toggle-label">日历模式</span>
+        <div class="toggle-switch" id="calendarToggle6" onclick="toggleCalendarMode('6c')">
+          <div class="toggle-knob"></div>
+        </div>
       </div>
       <div class="workflow">
         <section class="wf-step">

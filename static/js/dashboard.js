@@ -3,7 +3,7 @@
   const screens = {
     '4c': { name: '4c', w: 240, h: 416, palette: [
       [0,0,0], [255,255,255], [255,255,0], [255,0,0]
-    ], colorNames: ['black','white','yellow','red'], bpp: 2, viewSwap: true },
+    ], colorNames: ['black','white','yellow','red'], bpp: 2 },
     '6c': { name: '6c', w: 400, h: 600, palette: [
       [0,0,0], [255,255,255], [255,255,0], [255,0,0], [0,0,255], [0,255,0]
     ], colorNames: ['black','white','yellow','red','blue','green'], bpp: 4 },
@@ -13,7 +13,8 @@
   for (const k of ['4c','6c']) {
     state[k] = {
       img: null, imgData: null, texts: [],
-      cropX: 0, cropY: 0, cropScale: 1, rotation: 0, flipH: false, flipV: false, cropper: null,
+      cropX: 0, cropY: 0, cropScale: 1, rotation: 0, flipH: false, flipV: false,
+      cropper: null, calendarMode: k === '4c',
     };
   }
 
@@ -84,7 +85,7 @@
     st.cropper = new Cropper(imgEl, {
       viewMode: 1,
       dragMode: 'move',
-      aspectRatio: s.viewSwap ? s.h / s.w : s.w / s.h,
+      aspectRatio: st.calendarMode ? s.h / s.w : s.w / s.h,
       autoCropArea: 0.9,
       movable: true,
       zoomable: true,
@@ -114,6 +115,14 @@
     if (!st.cropper) return;
     const data = st.cropper.getData();
     st.cropper.scaleY(data.scaleY === -1 ? 1 : -1);
+  };
+
+  // ---- Calendar mode toggle ----
+  window.toggleCalendarMode = (id) => {
+    const st = state[id];
+    st.calendarMode = !st.calendarMode;
+    document.getElementById('calendarToggle' + id[0]).classList.toggle('on', st.calendarMode);
+    if (st.cropper && st.img) initCropper(id);
   };
 
   // ---- Text overlay ----
@@ -230,9 +239,9 @@
     nativeCanvas.height = s.h;
     const ctx = nativeCanvas.getContext('2d');
     if (st.cropper) {
-      // viewSwap: crop at landscape dimensions then rotate 90° CCW to native portrait
-      const cropW = s.viewSwap ? s.h : s.w;
-      const cropH = s.viewSwap ? s.w : s.h;
+      // calendarMode: crop at landscape dimensions then rotate 90° CCW to native portrait
+      const cropW = st.calendarMode ? s.h : s.w;
+      const cropH = st.calendarMode ? s.w : s.h;
       const cropped = st.cropper.getCroppedCanvas({
         width: cropW,
         height: cropH,
@@ -241,7 +250,7 @@
       });
       if (cropped) {
         let src = cropped;
-        if (s.viewSwap) {
+        if (st.calendarMode) {
           const rot = document.createElement('canvas');
           rot.width = s.w;
           rot.height = s.h;
@@ -311,6 +320,10 @@
       prog.innerHTML = '<span>发送失败: ' + e.message + '</span>';
     }
   };
+
+  // Init calendar mode toggle UI
+  document.getElementById('calendarToggle4').classList.toggle('on', state['4c'].calendarMode);
+  document.getElementById('calendarToggle6').classList.toggle('on', state['6c'].calendarMode);
 
   // Re-expose state for debug
   window.__state = state;
