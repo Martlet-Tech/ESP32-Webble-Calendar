@@ -13,7 +13,7 @@
   for (const k of ['4c','6c']) {
     state[k] = {
       img: null, imgData: null, texts: [],
-      cropX: 0, cropY: 0, cropScale: 1, rotation: 0, flipH: false, flipV: false,
+      cropX: 0, cropY: 0, cropScale: 1, rotation: 0, flipH: false, flipV: false, cropper: null,
     };
   }
 
@@ -51,58 +51,70 @@
       const img = new Image();
       img.onload = () => {
         state[id].img = img;
-        initCrop(id);
+        initCropper(id);
       };
       img.src = e.target.result;
     };
     reader.readAsDataURL(file);
   };
 
-  function initCrop(id) {
+  function initCropper(id) {
     const s = screens[id];
     const st = state[id];
-    const canvas = document.getElementById('cropCanvas' + id[0]);
-    const wrap = canvas.parentElement;
-    const maxW = wrap.clientWidth || 320;
-    const maxH = 300;
-    const scaleX = maxW / s.w;
-    const scaleY = maxH / s.h;
-    st.cropScale = Math.min(scaleX, scaleY, 1);
-    const dispW = s.w * st.cropScale;
-    const dispH = s.h * st.cropScale;
-    canvas.width = dispW;
-    canvas.height = dispH;
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, dispW, dispH);
-    if (st.img) ctx.drawImage(st.img, 0, 0, dispW, dispH);
-    document.getElementById('cropSection' + id[0]).style.display = 'block';
-    document.getElementById('textSection' + id[0]).style.display = 'block';
-    document.getElementById('sendSection' + id[0]).style.display = 'block';
+    const prefix = id[0];
+    const imgEl = document.getElementById('cropperImage' + prefix);
+    const placeholder = document.getElementById('placeholder' + prefix);
+
+    // Destroy previous cropper instance
+    if (st.cropper) {
+      st.cropper.destroy();
+      st.cropper = null;
+    }
+
+    // Show the crop/text/send sections
+    document.getElementById('cropSection' + prefix).style.display = 'block';
+    document.getElementById('textSection' + prefix).style.display = 'block';
+    document.getElementById('sendSection' + prefix).style.display = 'block';
+
+    // Hide placeholder, set image src, show image
+    placeholder.style.display = 'none';
+    imgEl.src = st.img.src;
+    imgEl.style.display = 'block';
+
+    st.cropper = new Cropper(imgEl, {
+      viewMode: 1,
+      dragMode: 'move',
+      aspectRatio: s.w / s.h,
+      autoCropArea: 0.9,
+      movable: true,
+      zoomable: true,
+      rotatable: true,
+      scalable: true,
+      cropBoxMovable: false,
+      cropBoxResizable: false,
+      guides: true,
+      center: true,
+      highlight: true,
+      background: true,
+    });
   }
 
   window.rotateCw = (id) => {
-    state[id].rotation = (state[id].rotation + 90) % 360;
-    redrawCrop(id);
-  };
-  window.flipH = (id) => { state[id].flipH = !state[id].flipH; redrawCrop(id); };
-  window.flipV = (id) => { state[id].flipV = !state[id].flipV; redrawCrop(id); };
-
-  function redrawCrop(id) {
-    const s = screens[id];
     const st = state[id];
-    const canvas = document.getElementById('cropCanvas' + id[0]);
-    const ctx = canvas.getContext('2d');
-    const dispW = canvas.width;
-    const dispH = canvas.height;
-    ctx.clearRect(0, 0, dispW, dispH);
-    if (!st.img) return;
-    ctx.save();
-    ctx.translate(dispW / 2, dispH / 2);
-    ctx.rotate(st.rotation * Math.PI / 180);
-    ctx.scale(st.flipH ? -1 : 1, st.flipV ? -1 : 1);
-    ctx.drawImage(st.img, -dispW / 2, -dispH / 2, dispW, dispH);
-    ctx.restore();
-  }
+    if (st.cropper) st.cropper.rotate(90);
+  };
+  window.flipH = (id) => {
+    const st = state[id];
+    if (!st.cropper) return;
+    const data = st.cropper.getData();
+    st.cropper.scaleX(data.scaleX === -1 ? 1 : -1);
+  };
+  window.flipV = (id) => {
+    const st = state[id];
+    if (!st.cropper) return;
+    const data = st.cropper.getData();
+    st.cropper.scaleY(data.scaleY === -1 ? 1 : -1);
+  };
 
   // ---- Text overlay ----
   window.addText = (id) => {
@@ -206,43 +218,25 @@
     return out;
   }
 
-  function renderComposite(id) {
-    const s = screens[id];
-    const st = state[id];
-    const canvas = document.getElementById('cropCanvas' + id[0]);
-    const ctx = canvas.getContext('2d');
-    const dispW = canvas.width, dispH = canvas.height;
-    ctx.clearRect(0, 0, dispW, dispH);
-    if (!st.img) return;
-    ctx.save();
-    ctx.translate(dispW / 2, dispH / 2);
-    ctx.rotate(st.rotation * Math.PI / 180);
-    ctx.scale(st.flipH ? -1 : 1, st.flipV ? -1 : 1);
-    ctx.drawImage(st.img, -dispW / 2, -dispH / 2, dispW, dispH);
-    ctx.restore();
-    // Draw text overlays at display scale
-    const scale = dispW / s.w;
-    st.texts.forEach(t => {
-      ctx.font = `${t.size * scale}px sans-serif`;
-      ctx.fillStyle = t.color;
-      ctx.fillText(t.text, t.x * dispW, t.y * dispH + t.size * scale);
-    });
-    return ctx.getImageData(0, 0, dispW, dispH);
-  }
-
   // ---- Main send function (BLE-only) ----
   window.quantizeAndSend = async (id) => {
     const s = screens[id];
     const st = state[id];
     const prefix = id[0];
 
-    // Render at native resolution
+    // Render at native resolution from cropped image
     const nativeCanvas = document.createElement('canvas');
     nativeCanvas.width = s.w;
     nativeCanvas.height = s.h;
     const ctx = nativeCanvas.getContext('2d');
-    if (st.img) {
-      ctx.drawImage(st.img, 0, 0, s.w, s.h);
+    if (st.cropper) {
+      const cropped = st.cropper.getCroppedCanvas({
+        width: s.w,
+        height: s.h,
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: 'high',
+      });
+      if (cropped) ctx.drawImage(cropped, 0, 0);
     }
     // Apply text
     st.texts.forEach(t => {

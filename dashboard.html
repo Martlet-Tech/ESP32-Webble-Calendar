@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EPD Dashboard</title>
   <link rel="stylesheet" href="static/css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
 </head>
 <body>
   <div class="topbar">
@@ -42,7 +43,10 @@
         </section>
         <section class="wf-step" id="cropSection4" style="display:none">
           <h3>2. 裁剪</h3>
-          <div class="crop-wrap"><canvas id="cropCanvas4"></canvas></div>
+          <div class="crop-wrap" id="cropperBox4">
+            <div class="cropper-placeholder" id="placeholder4">请先选择图片</div>
+            <img id="cropperImage4" style="display:none; max-width:100%;">
+          </div>
           <div class="btn-row">
             <button class="btn-small" onclick="rotateCw('4c')">旋转</button>
             <button class="btn-small" onclick="flipH('4c')">水平翻转</button>
@@ -87,7 +91,10 @@
         </section>
         <section class="wf-step" id="cropSection6" style="display:none">
           <h3>2. 裁剪</h3>
-          <div class="crop-wrap"><canvas id="cropCanvas6"></canvas></div>
+          <div class="crop-wrap" id="cropperBox6">
+            <div class="cropper-placeholder" id="placeholder6">请先选择图片</div>
+            <img id="cropperImage6" style="display:none; max-width:100%;">
+          </div>
           <div class="btn-row">
             <button class="btn-small" onclick="rotateCw('6c')">旋转</button>
             <button class="btn-small" onclick="flipH('6c')">水平翻转</button>
@@ -124,6 +131,7 @@
 
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
   <script src="static/js/auth.js"></script>
   <script src="static/js/ble.js"></script>
   <script src="static/js/protocol.js"></script>
