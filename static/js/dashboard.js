@@ -3,7 +3,7 @@
   const screens = {
     '4c': { name: '4c', w: 240, h: 416, palette: [
       [0,0,0], [255,255,255], [255,255,0], [255,0,0]
-    ], colorNames: ['black','white','yellow','red'], bpp: 2 },
+    ], colorNames: ['black','white','yellow','red'], bpp: 2, viewSwap: true },
     '6c': { name: '6c', w: 400, h: 600, palette: [
       [0,0,0], [255,255,255], [255,255,0], [255,0,0], [0,0,255], [0,255,0]
     ], colorNames: ['black','white','yellow','red','blue','green'], bpp: 4 },
@@ -84,7 +84,7 @@
     st.cropper = new Cropper(imgEl, {
       viewMode: 1,
       dragMode: 'move',
-      aspectRatio: s.w / s.h,
+      aspectRatio: s.viewSwap ? s.h / s.w : s.w / s.h,
       autoCropArea: 0.9,
       movable: true,
       zoomable: true,
@@ -230,13 +230,29 @@
     nativeCanvas.height = s.h;
     const ctx = nativeCanvas.getContext('2d');
     if (st.cropper) {
+      // viewSwap: crop at landscape dimensions then rotate 90° CCW to native portrait
+      const cropW = s.viewSwap ? s.h : s.w;
+      const cropH = s.viewSwap ? s.w : s.h;
       const cropped = st.cropper.getCroppedCanvas({
-        width: s.w,
-        height: s.h,
+        width: cropW,
+        height: cropH,
         imageSmoothingEnabled: true,
         imageSmoothingQuality: 'high',
       });
-      if (cropped) ctx.drawImage(cropped, 0, 0);
+      if (cropped) {
+        let src = cropped;
+        if (s.viewSwap) {
+          const rot = document.createElement('canvas');
+          rot.width = s.w;
+          rot.height = s.h;
+          const rctx = rot.getContext('2d');
+          rctx.translate(0, s.h);
+          rctx.rotate(-Math.PI / 2);
+          rctx.drawImage(cropped, 0, 0);
+          src = rot;
+        }
+        ctx.drawImage(src, 0, 0);
+      }
     }
     // Apply text
     st.texts.forEach(t => {
