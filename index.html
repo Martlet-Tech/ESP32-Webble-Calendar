@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EPD Dashboard</title>
+  <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="logo">EPD Dashboard</a>
+    </div>
+  </div>
+  <div class="main-wrap">
+    <div class="auth-page">
+      <div class="auth-card">
+        <h2>EPD Dashboard</h2>
+        <p style="text-align:center;color:#666;margin-bottom:20px;">电子纸图像控制面板</p>
+        <a href="login.html" class="btn-primary" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px;">登录</a>
+        <a href="register.html" class="btn-primary" style="display:block;text-align:center;text-decoration:none;background:#555;">注册</a>
+      </div>
+    </div>
+  </div>
+  <script src="static/js/auth.js"></script>
+  <script>if (Auth.isLoggedIn()) window.location.href = 'dashboard.html';</script>
+</body>
+</html>

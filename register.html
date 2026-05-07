@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>注册 - EPD Dashboard</title>
+  <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="logo">EPD Dashboard</a>
+    </div>
+  </div>
+  <div class="main-wrap">
+    <div class="auth-page">
+      <div class="auth-card">
+        <h2>注册</h2>
+        <div id="flash" class="flash error hidden"></div>
+        <form onsubmit="return doRegister()">
+          <input type="text" id="username" placeholder="用户名" required autofocus>
+          <button type="submit" class="btn-primary">注册</button>
+        </form>
+        <div class="auth-link">已有账号? <a href="login.html">登录</a></div>
+      </div>
+    </div>
+  </div>
+  <script src="static/js/auth.js"></script>
+</body>
+</html>
