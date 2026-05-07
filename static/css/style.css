@@ -172,6 +172,16 @@ body {
   display: flex; align-items: center; gap: 6px; font-size: .85rem;
 }
 
+/* ===== Calendar Picker ===== */
+.cal-picker {
+  display: flex; align-items: center; gap: 4px; margin-bottom: 10px;
+  font-size: .9rem; color: #333;
+}
+.cal-picker select {
+  padding: 6px 10px; border: 1px solid #ddd; border-radius: 8px;
+  font-size: .9rem; background: #fff; cursor: pointer;
+}
+
 /* ===== Preview ===== */
 .preview-wrap {
   background: #f9f9f9; border-radius: 8px; padding: 8px;

@@ -14,7 +14,7 @@
     state[k] = {
       img: null, imgData: null, texts: [],
       cropX: 0, cropY: 0, cropScale: 1, rotation: 0, flipH: false, flipV: false,
-      cropper: null, calendarMode: k === '4c',
+      cropper: null, calendarMode: k === '4c', calPacked: null,
     };
   }
 
@@ -122,7 +122,31 @@
     const st = state[id];
     st.calendarMode = !st.calendarMode;
     document.getElementById('calendarToggle' + id[0]).classList.toggle('on', st.calendarMode);
-    if (st.cropper && st.img) initCropper(id);
+
+    const imgSec = document.getElementById('imageSection' + id[0]);
+    const cropSec = document.getElementById('cropSection' + id[0]);
+    const textSec = document.getElementById('textSection' + id[0]);
+    const sendSec = document.getElementById('sendSection' + id[0]);
+
+    if (st.calendarMode) {
+      // Calendar mode: hide image pipeline, show send section
+      imgSec.style.display = 'none';
+      cropSec.style.display = 'none';
+      textSec.style.display = 'none';
+      sendSec.style.display = 'block';
+      if (st.cropper) { st.cropper.destroy(); st.cropper = null; }
+      updateCalendar(id);
+    } else {
+      // Normal mode: restore based on image state
+      imgSec.style.display = 'block';
+      if (st.img) {
+        initCropper(id);
+      } else {
+        cropSec.style.display = 'none';
+        textSec.style.display = 'none';
+        sendSec.style.display = 'none';
+      }
+    }
   };
 
   // ---- Text overlay ----
@@ -197,6 +221,15 @@
         addErr(0, 1, 5 / 16);
         addErr(1, 1, 1 / 16);
       }
+    }
+    return out;
+  }
+
+  // Direct nearest-palette mapping, no dithering (for calendar / pure palette art)
+  function quantizeDirect(imgData, palette, w, h) {
+    const out = new Uint8Array(w * h);
+    for (let i = 0; i < imgData.length; i += 4) {
+      out[i / 4] = nearestPalette(imgData[i], imgData[i + 1], imgData[i + 2], palette)[0];
     }
     return out;
   }
@@ -321,9 +354,190 @@
     }
   };
 
+  // ---- Calendar rendering ----
+  function renderCalendar(canvas, year, month) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    const RED = [255,0,0], WHITE = [255,255,255], BLACK = [0,0,0], YELLOW = [255,255,0];
+
+    function css(c) { return `rgb(${c[0]},${c[1]},${c[2]})`; }
+    function pad(n) { return String(n).padStart(2,'0'); }
+    function fmtDate(d) { return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+
+    const titleH = 42, headH = 26;
+    const rowH = (h - titleH - headH) / 5;
+    const colW = w / 7;
+    const en = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+    // white background
+    ctx.fillStyle = css(WHITE);
+    ctx.fillRect(0, 0, w, h);
+
+    // title bar: red bg, white text with oversized month number
+    ctx.fillStyle = css(RED);
+    ctx.fillRect(0, 0, w, titleH);
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = css(WHITE);
+
+    const bigFont = 'bold 44px sans-serif';
+    const smFont = 'bold 18px sans-serif';
+    ctx.font = smFont;
+    const preW = ctx.measureText(`${year}年`).width;
+    ctx.font = bigFont;
+    const midW = ctx.measureText(String(month)).width;
+    ctx.font = smFont;
+    const sufW = ctx.measureText(`月 · ${en[month-1]}`).width;
+
+    const total = preW + midW + sufW;
+    const left = (w - total) / 2;
+
+    ctx.font = smFont;
+    ctx.textAlign = 'left';
+    ctx.fillText(`${year}年`, left, titleH/2);
+    ctx.font = bigFont;
+    ctx.fillText(String(month), left + preW, titleH/2 + 4);
+    ctx.font = smFont;
+    ctx.fillText(`月 · ${en[month-1]}`, left + preW + midW, titleH/2);
+
+    // week header
+    const days = ['一','二','三','四','五','六','日'];
+    ctx.font = '14px sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    for (let i = 0; i < 7; i++) {
+      ctx.fillStyle = i === 6 ? css(RED) : css(BLACK);
+      ctx.fillText(days[i], i * colW + colW/2, titleH + headH/2);
+    }
+
+    // holiday lookup
+    const holidayData = typeof WHOLE_NATION_HOLIDAYS !== 'undefined' ? WHOLE_NATION_HOLIDAYS[year] : null;
+    const workdaySet = new Set(holidayData?.workdays || []);
+    const holidaySet = new Set();
+    if (holidayData) {
+      for (const ev of holidayData.events) {
+        let d = new Date(ev.start);
+        const end = new Date(ev.end);
+        while (d <= end) { holidaySet.add(fmtDate(d)); d.setDate(d.getDate()+1); }
+      }
+    }
+
+    // date grid
+    const firstDay = new Date(year, month-1, 1);
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const startCol = (firstDay.getDay() + 6) % 7; // Mon=0 … Sun=6
+
+    ctx.font = 'bold 16px sans-serif';
+    for (let day = 1; day <= daysInMonth; day++) {
+      const offset = day - 1 + startCol;
+      const row = Math.floor(offset / 7);
+      const col = offset % 7;
+      const cx = col * colW, cy = titleH + headH + row * rowH;
+      const ds = fmtDate(new Date(year, month-1, day));
+      const isSun = col === 6;
+      const isHol = holidaySet.has(ds);
+      const isWork = workdaySet.has(ds);
+
+      if (isHol) {
+        ctx.fillStyle = css(YELLOW);
+        ctx.beginPath();
+        ctx.roundRect(cx + 3, cy + 2, colW - 6, rowH - 4, 4);
+        ctx.fill();
+        ctx.fillStyle = css(BLACK);
+      } else if (isSun && !isWork) {
+        ctx.fillStyle = css(RED);
+      } else {
+        ctx.fillStyle = css(BLACK);
+      }
+      ctx.fillText(String(day), cx + colW/2, cy + rowH/2);
+    }
+  }
+
+  // ---- Calendar render & send (separate preview vs send) ----
+  function updateCalendar(id) {
+    const s = screens[id];
+    const st = state[id];
+    const prefix = id[0];
+
+    const year = parseInt(document.getElementById('calYear' + prefix).value);
+    const month = parseInt(document.getElementById('calMonth' + prefix).value);
+
+    // render at landscape dimensions (416x240)
+    const calCanvas = document.createElement('canvas');
+    calCanvas.width = s.h;
+    calCanvas.height = s.w;
+    renderCalendar(calCanvas, year, month);
+
+    // show landscape preview
+    const preview = document.getElementById('preview' + prefix);
+    const pCtx = preview.getContext('2d');
+    preview.width = s.h;
+    preview.height = s.w;
+    pCtx.drawImage(calCanvas, 0, 0);
+
+    // rotate 90° CCW to native portrait with NO smoothing
+    const nativeCanvas = document.createElement('canvas');
+    nativeCanvas.width = s.w;
+    nativeCanvas.height = s.h;
+    const nctx = nativeCanvas.getContext('2d');
+    nctx.imageSmoothingEnabled = false;
+    nctx.translate(0, s.h);
+    nctx.rotate(-Math.PI / 2);
+    nctx.drawImage(calCanvas, 0, 0);
+
+    // quantize without dither and cache for send
+    const imgData = nctx.getImageData(0, 0, s.w, s.h).data;
+    const indexBuf = quantizeDirect(imgData, s.palette, s.w, s.h);
+    st.calPacked = packPixels4c(indexBuf);
+  }
+
+  window.changeCalendarMonth = (id) => { updateCalendar(id); };
+
+  window.sendCalendar = async (id) => {
+    const st = state[id];
+    const prefix = id[0];
+
+    if (!st.calPacked) { alert('请等待日历生成完成'); return; }
+    if (!BLE.state.connected) { alert('请先连接设备'); return; }
+
+    const prog = document.getElementById('progress' + prefix);
+    prog.classList.remove('hidden');
+    try {
+      await EPD.sendImage(st.calPacked, (pct) => {
+        prog.innerHTML = `<div class="bar" style="width:${pct}%"></div><span>${pct}%</span>`;
+      }, 0);
+      prog.innerHTML = '<div class="bar" style="width:100%"></div><span>发送成功!</span>';
+    } catch (e) {
+      prog.innerHTML = '<span>发送失败: ' + e.message + '</span>';
+    }
+  };
+
   // Init calendar mode toggle UI
   document.getElementById('calendarToggle4').classList.toggle('on', state['4c'].calendarMode);
   document.getElementById('calendarToggle6').classList.toggle('on', state['6c'].calendarMode);
+
+  // Populate year selector and set current month
+  {
+    const now = new Date();
+    const yearEl = document.getElementById('calYear4');
+    const curYear = now.getFullYear();
+    for (let y = curYear - 2; y <= curYear + 3; y++) {
+      const opt = document.createElement('option');
+      opt.value = y;
+      opt.textContent = y + '年';
+      if (y === curYear) opt.selected = true;
+      yearEl.appendChild(opt);
+    }
+    document.getElementById('calMonth4').value = now.getMonth() + 1;
+  }
+
+  // Apply initial calendar mode visibility (4c defaults to on)
+  if (state['4c'].calendarMode) {
+    document.getElementById('imageSection4').style.display = 'none';
+    document.getElementById('cropSection4').style.display = 'none';
+    document.getElementById('textSection4').style.display = 'none';
+    document.getElementById('sendSection4').style.display = 'block';
+    updateCalendar('4c');
+  }
 
   // Re-expose state for debug
   window.__state = state;

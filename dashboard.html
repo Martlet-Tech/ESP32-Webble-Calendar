@@ -43,7 +43,7 @@
         </div>
       </div>
       <div class="workflow">
-        <section class="wf-step">
+        <section class="wf-step" id="imageSection4">
           <h3>1. 选择图片</h3>
           <input type="file" accept="image/*" class="file-input" onchange="loadImage(event,'4c')">
         </section>
@@ -76,9 +76,27 @@
         </section>
         <section class="wf-step" id="sendSection4" style="display:none">
           <h3>4. 量化 &amp; 发送</h3>
+          <div class="cal-picker">
+            <select id="calYear4" onchange="changeCalendarMonth('4c')"></select>
+            <span> 年 </span>
+            <select id="calMonth4" onchange="changeCalendarMonth('4c')">
+              <option value="1">1月</option>
+              <option value="2">2月</option>
+              <option value="3">3月</option>
+              <option value="4">4月</option>
+              <option value="5">5月</option>
+              <option value="6">6月</option>
+              <option value="7">7月</option>
+              <option value="8">8月</option>
+              <option value="9">9月</option>
+              <option value="10">10月</option>
+              <option value="11">11月</option>
+              <option value="12">12月</option>
+            </select>
+          </div>
           <div class="preview-wrap"><canvas id="preview4" class="preview-canvas"></canvas></div>
           <div class="btn-row">
-            <button class="btn-primary" onclick="quantizeAndSend('4c')">发送到设备</button>
+            <button class="btn-primary" onclick="sendCalendar('4c')">发送到设备</button>
           </div>
           <div id="progress4" class="progress hidden"><div class="bar"></div></div>
         </section>
@@ -97,7 +115,7 @@
         </div>
       </div>
       <div class="workflow">
-        <section class="wf-step">
+        <section class="wf-step" id="imageSection6">
           <h3>1. 选择图片</h3>
           <input type="file" accept="image/*" class="file-input" onchange="loadImage(event,'6c')">
         </section>
@@ -147,6 +165,7 @@
   <script src="static/js/auth.js"></script>
   <script src="static/js/ble.js"></script>
   <script src="static/js/protocol.js"></script>
+  <script src="static/js/holidays.js"></script>
   <script src="static/js/dashboard.js"></script>
   <script>
     Auth.require();
