@@ -131,6 +131,19 @@ body {
 }
 .toggle-switch.on .toggle-knob { transform: translateX(20px); }
 
+/* ===== LUT Toggle ===== */
+.lut-toggle-row {
+  margin-bottom: 10px; padding: 6px 0;
+}
+.lut-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  cursor: pointer; font-size: .85rem; color: #333;
+  user-select: none;
+}
+.lut-label input[type=checkbox] {
+  width: 16px; height: 16px; cursor: pointer;
+}
+
 /* ===== Workflow Steps ===== */
 .wf-step {
   background: #fff; border-radius: 12px; padding: 16px;

@@ -94,6 +94,12 @@
               <option value="12">12月</option>
             </select>
           </div>
+          <div class="lut-toggle-row">
+            <label class="lut-label">
+              <input type="checkbox" id="useLut4" checked onchange="toggleLut('4c')">
+              <span>LUT 色彩校正</span>
+            </label>
+          </div>
           <div class="preview-wrap"><canvas id="preview4" class="preview-canvas"></canvas></div>
           <div class="btn-row">
             <button class="btn-primary" onclick="sendCalendar('4c')">发送到设备</button>
@@ -150,6 +156,12 @@
         </section>
         <section class="wf-step" id="sendSection6" style="display:none">
           <h3>4. 量化 &amp; 发送</h3>
+          <div class="lut-toggle-row">
+            <label class="lut-label">
+              <input type="checkbox" id="useLut6" checked onchange="toggleLut('6c')">
+              <span>LUT 色彩校正</span>
+            </label>
+          </div>
           <div class="preview-wrap"><canvas id="preview6" class="preview-canvas"></canvas></div>
           <div class="btn-row">
             <button class="btn-primary" onclick="quantizeAndSend('6c')">发送到设备</button>

@@ -1,5 +1,37 @@
 // Dashboard logic — two-screen image workflow with BLE-only send
 (() => {
+  // ---- LUT loading and application ----
+  let LUT_DATA = null;
+  let useLut = true;
+
+  async function loadLUT() {
+    try {
+      const res = await fetch('lut/Spectra6_Render_LUT_Default_v2.bin');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      LUT_DATA = await res.arrayBuffer();
+    } catch (e) {
+      console.warn('LUT load failed:', e.message);
+    }
+  }
+
+  function applyLut(data) {
+    const out = new Uint8Array(data); // mutable copy
+    if (!useLut || !LUT_DATA) return out;
+    const gLut = new Uint8Array(LUT_DATA, 0x12); // skip 18-byte header
+    for (let i = 0; i < out.length; i += 4) {
+      const r = out[i], g = out[i + 1], b = out[i + 2];
+      const idx = ((b >> 2) + ((g & 0xFC) << 4) + ((r & 0xFC) << 10)) * 3;
+      out[i]     = gLut[idx + 2]; // R
+      out[i + 1] = gLut[idx + 1]; // G
+      out[i + 2] = gLut[idx + 0]; // B
+    }
+    return out;
+  }
+
+  window.toggleLut = (id) => {
+    useLut = document.getElementById('useLut' + id[0]).checked;
+  };
+
   const screens = {
     '4c': { name: '4c', w: 240, h: 416, palette: [
       [0,0,0], [255,255,255], [255,255,0], [255,0,0]
@@ -305,8 +337,8 @@
 
     const imgData = ctx.getImageData(0, 0, s.w, s.h).data;
 
-    // Quantize with dither
-    const indexBuf = quantizeWithDither(imgData, s.palette, s.w, s.h);
+    // Apply LUT color correction then quantize with dither
+    const indexBuf = quantizeWithDither(applyLut(imgData), s.palette, s.w, s.h);
 
     // Pack
     let packed;
@@ -486,7 +518,7 @@
 
     // quantize without dither and cache for send
     const imgData = nctx.getImageData(0, 0, s.w, s.h).data;
-    const indexBuf = quantizeDirect(imgData, s.palette, s.w, s.h);
+    const indexBuf = quantizeDirect(applyLut(imgData), s.palette, s.w, s.h);
     st.calPacked = packPixels4c(indexBuf);
   }
 
@@ -529,6 +561,9 @@
     }
     document.getElementById('calMonth4').value = now.getMonth() + 1;
   }
+
+  // Load LUT on startup
+  loadLUT();
 
   // Apply initial calendar mode visibility (4c defaults to on)
   if (state['4c'].calendarMode) {
