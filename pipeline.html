@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图像处理流水线</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0f172a;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 24px;
+  color: #e2e8f0;
+}
+.container {
+  width: 1360px;
+  max-width: 100%;
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  border-radius: 24px;
+  padding: 36px 32px;
+  box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+  border: 1px solid #334155;
+}
+
+h1 {
+  text-align: center;
+  font-size: 26px;
+  font-weight: 600;
+  color: #f8fafc;
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+}
+.subtitle {
+  text-align: center;
+  font-size: 14px;
+  color: #64748b;
+  margin-bottom: 32px;
+}
+
+/* ===== 流水线 ===== */
+.pipeline {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  position: relative;
+}
+
+.step {
+  flex: 1;
+  background: linear-gradient(145deg, #1e293b, #162032);
+  border: 1px solid #2a3a4a;
+  border-radius: 14px;
+  padding: 20px 16px;
+  text-align: center;
+  position: relative;
+  min-height: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: all 0.3s;
+}
+.step:hover {
+  border-color: #3b82f6;
+  box-shadow: 0 8px 24px rgba(59,130,246,0.15);
+  transform: translateY(-2px);
+}
+.step.highlight {
+  border-color: #3b82f6;
+  background: linear-gradient(145deg, #1e2a48, #1a2440);
+}
+
+.step-num {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #3b82f6;
+  color: #fff;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 28px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(59,130,246,0.4);
+}
+
+.step .emoji-big {
+  font-size: 44px;
+  margin: 12px 0 10px;
+}
+.step .label {
+  font-size: 17px;
+  font-weight: 600;
+  color: #f1f5f9;
+  margin-bottom: 4px;
+}
+.step .label-sub {
+  font-size: 12px;
+  color: #64748b;
+  margin-bottom: 10px;
+}
+.step .detail {
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.6;
+  text-align: left;
+  width: 100%;
+  padding: 0 6px;
+  flex: 1;
+}
+.step .detail-item {
+  padding: 4px 0;
+  border-bottom: 1px solid #1e2a3a;
+  display: flex;
+  gap: 6px;
+}
+.step .detail-item:last-child { border-bottom: none; }
+.step .detail-item .dot { color: #3b82f6; flex-shrink: 0; }
+
+/* 箭头 */
+.arrow-col {
+  width: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.arrow-col .arrow-body {
+  width: 3px;
+  height: 60%;
+  background: linear-gradient(to bottom, #3b82f6, #1d4ed8);
+  border-radius: 2px;
+  position: relative;
+}
+.arrow-col .arrow-body::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 8px solid #1d4ed8;
+}
+
+/* 底部双屏对照 */
+.screen-row {
+  display: flex;
+  gap: 16px;
+  margin-top: 28px;
+}
+.screen-card {
+  flex: 1;
+  background: linear-gradient(145deg, #1e293b, #162032);
+  border: 1px solid #2a3a4a;
+  border-radius: 14px;
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.screen-card .emoji { font-size: 32px; }
+.screen-card .info { flex: 1; }
+.screen-card .info .name { font-size: 15px; font-weight: 600; color: #f1f5f9; }
+.screen-card .info .spec { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+.screen-card .info .colors {
+  display: flex; gap: 4px; margin-top: 6px;
+}
+.screen-card .info .colors span {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 1px solid #334155;
+  display: inline-block;
+}
+.screen-card .info .colors .c-black { background: #1a1a1a; }
+.screen-card .info .colors .c-white { background: #e8e8e8; }
+.screen-card .info .colors .c-yellow { background: #e8c840; }
+.screen-card .info .colors .c-red { background: #c0392b; }
+.screen-card .info .colors .c-blue { background: #2980b9; }
+.screen-card .info .colors .c-green { background: #27ae60; }
+
+/* 底部注 */
+.footer-note {
+  margin-top: 16px;
+  padding: 12px 20px;
+  background: #1a1f2e;
+  border-radius: 10px;
+  border: 1px solid #2a2f3e;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-size: 12px;
+  color: #64748b;
+  justify-content: center;
+}
+.footer-note span strong { color: #94a3b8; }
+
+/* 特殊 */
+.tag {
+  display: inline-block;
+  background: #1e3a5f;
+  color: #60a5fa;
+  padding: 1px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 500;
+}
+.tag.green { background: #1a3a2a; color: #4ade80; }
+.tag.orange { background: #3a2a1a; color: #fb923c; }
+.tag.purple { background: #2a1a3a; color: #c084fc; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📸 图像处理流水线</h1>
+  <p class="subtitle">从选图到屏幕显示的完整流程</p>
+
+  <!-- 流水线 -->
+  <div class="pipeline">
+
+    <!-- Step 1 -->
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="emoji-big">📂</div>
+      <div class="label">选择图片</div>
+      <div class="label-sub">Select Image</div>
+      <div class="detail">
+        <div class="detail-item"><span class="dot">▸</span> 支持 JPG / PNG 格式</div>
+        <div class="detail-item"><span class="dot">▸</span> 任意尺寸均可</div>
+        <div class="detail-item"><span class="dot">▸</span> 照片、插画、文字皆可</div>
+      </div>
+    </div>
+
+    <div class="arrow-col"><div class="arrow-body"></div></div>
+
+    <!-- Step 2 -->
+    <div class="step highlight">
+      <div class="step-num">2</div>
+      <div class="emoji-big">✂️</div>
+      <div class="label">裁剪 / 旋转</div>
+      <div class="label-sub">Crop & Rotate</div>
+      <div class="detail">
+        <div class="detail-item"><span class="dot">▸</span> 拖拽选框裁剪区域</div>
+        <div class="detail-item"><span class="dot">▸</span> 旋转 / 翻转调整方向</div>
+        <div class="detail-item"><span class="dot">▸</span> 建议比例：<br>
+          <span style="padding-left:14px;">4色屏 <span class="tag">240×416</span></span><br>
+          <span style="padding-left:14px;">6色屏 <span class="tag">400×600</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-col"><div class="arrow-body"></div></div>
+
+    <!-- Step 3 -->
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="emoji-big">✏️</div>
+      <div class="label">添加文字</div>
+      <div class="label-sub">Text Overlay</div>
+      <div class="detail">
+        <div class="detail-item"><span class="dot">▸</span> 自定义文字内容</div>
+        <div class="detail-item"><span class="dot">▸</span> 可调字体大小</div>
+        <div class="detail-item"><span class="dot">▸</span> 可选文字颜色</div>
+        <div class="detail-item"><span class="dot">▸</span> 可删除 / 重新添加</div>
+      </div>
+    </div>
+
+    <div class="arrow-col"><div class="arrow-body"></div></div>
+
+    <!-- Step 4 -->
+    <div class="step highlight">
+      <div class="step-num">4</div>
+      <div class="emoji-big">🎨</div>
+      <div class="label">色彩转换</div>
+      <div class="label-sub">Color Quantize</div>
+      <div class="detail">
+        <div class="detail-item"><span class="dot">▸</span> 真彩 → 屏幕色域</div>
+        <div class="detail-item"><span class="dot">▸</span> <span class="tag green">Floyd-Steinberg</span> 抖动算法</div>
+        <div class="detail-item"><span class="dot">▸</span> <span class="tag purple">LUT</span> 色彩校正（可选）</div>
+        <div class="detail-item"><span class="dot">▸</span> 保留细节，减少色块</div>
+      </div>
+    </div>
+
+    <div class="arrow-col"><div class="arrow-body"></div></div>
+
+    <!-- Step 5 -->
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="emoji-big">📦</div>
+      <div class="label">像素打包</div>
+      <div class="label-sub">Pixel Packing</div>
+      <div class="detail">
+        <div class="detail-item"><span class="dot">▸</span> 4色屏：<span class="tag">4像素/字节</span></div>
+        <div class="detail-item"><span class="dot">▸</span> 6色屏：<span class="tag">2像素/字节</span></div>
+        <div class="detail-item"><span class="dot">▸</span> 压缩体积，提高传输效率</div>
+      </div>
+    </div>
+
+    <div class="arrow-col"><div class="arrow-body"></div></div>
+
+    <!-- Step 6 -->
+    <div class="step highlight">
+      <div class="step-num">6</div>
+      <div class="emoji-big">📡</div>
+      <div class="label">发送到设备</div>
+      <div class="label-sub">Send via BLE</div>
+      <div class="detail">
+        <div class="detail-item"><span class="dot">▸</span> 分 <span class="tag orange">490 字节/包</span> 发送</div>
+        <div class="detail-item"><span class="dot">▸</span> 实时显示传输进度</div>
+        <div class="detail-item"><span class="dot">▸</span> 传完自动刷屏 🖥️</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 双屏信息 -->
+  <div class="screen-row">
+    <div class="screen-card">
+      <div class="emoji">⚫</div>
+      <div class="info">
+        <div class="name">4 色屏</div>
+        <div class="spec">分辨率 240×416 · 每像素 2 位</div>
+        <div class="colors">
+          <span class="c-black" title="黑"></span>
+          <span class="c-white" title="白"></span>
+          <span class="c-yellow" title="黄"></span>
+          <span class="c-red" title="红"></span>
+        </div>
+      </div>
+      <div style="text-align:right;font-size:11px;color:#64748b;">
+        像素数<br><strong style="color:#f1f5f9;font-size:16px;">99,840</strong>
+      </div>
+    </div>
+    <div class="screen-card">
+      <div class="emoji">🔴</div>
+      <div class="info">
+        <div class="name">6 色屏</div>
+        <div class="spec">分辨率 400×600 · 每像素 4 位</div>
+        <div class="colors">
+          <span class="c-black" title="黑"></span>
+          <span class="c-white" title="白"></span>
+          <span class="c-yellow" title="黄"></span>
+          <span class="c-red" title="红"></span>
+          <span class="c-blue" title="蓝"></span>
+          <span class="c-green" title="绿"></span>
+        </div>
+      </div>
+      <div style="text-align:right;font-size:11px;color:#64748b;">
+        像素数<br><strong style="color:#f1f5f9;font-size:16px;">240,000</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- 日历模式 -->
+  <div class="footer-note">
+    <span><strong>📅 日历模式</strong> 跳过选图/裁剪/文字步骤，自动生成日历 → 直接量化 → 发送</span>
+    <span><strong>🏮 节假日</strong> 内置 2026 中国节假日数据，自动标注黄底 / 调休 / 红字</span>
+  </div>
+</div>
+</body>
+</html>

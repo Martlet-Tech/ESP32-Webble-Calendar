@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web 前端 - 架构简图</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0f172a;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+  color: #e2e8f0;
+}
+.container {
+  max-width: 800px;
+  width: 100%;
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  border-radius: 24px;
+  padding: 36px 28px;
+  box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+  border: 1px solid #334155;
+}
+h1 {
+  text-align: center;
+  font-size: 24px;
+  font-weight: 600;
+  color: #f8fafc;
+  letter-spacing: 1px;
+}
+.subtitle {
+  text-align: center;
+  font-size: 14px;
+  color: #64748b;
+  margin-bottom: 32px;
+}
+
+/* 大卡片 */
+.big-card {
+  background: linear-gradient(145deg, #1e293b, #162032);
+  border: 1px solid #334155;
+  border-radius: 14px;
+  padding: 20px 24px;
+  margin-bottom: 14px;
+}
+.big-card.highlight {
+  border-color: #3b82f6;
+  background: linear-gradient(145deg, #1e2a48, #1a2440);
+}
+.big-card .emoji { font-size: 28px; margin-bottom: 6px; }
+.big-card .title { font-size: 17px; font-weight: 600; color: #f1f5f9; margin-bottom: 6px; }
+.big-card .desc { font-size: 13px; color: #94a3b8; line-height: 1.6; }
+
+/* 行 */
+.row { display: flex; gap: 12px; margin-bottom: 14px; }
+.col { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+
+/* 小卡片 */
+.card {
+  background: linear-gradient(145deg, #1e293b, #162032);
+  border: 1px solid #2a3a4a;
+  border-radius: 12px;
+  padding: 16px 18px;
+  text-align: center;
+}
+.card .emoji { font-size: 22px; margin-bottom: 4px; }
+.card .title { font-size: 14px; font-weight: 600; color: #f1f5f9; margin-bottom: 3px; }
+.card .desc { font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.card.highlight { border-color: #3b82f6; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🌐 网页端架构</h1>
+  <p class="subtitle">浏览器通过蓝牙连接 ESP32-C6，控制电子纸屏幕</p>
+
+  <!-- 大框架 -->
+  <div class="big-card highlight">
+    <div class="emoji">📱 → 📡 → 🖥️</div>
+    <div class="title">手机/电脑  ⇢  蓝牙  ⇢  电子纸</div>
+    <div class="desc">
+      在浏览器中打开网页 → 点击"连接设备"→ 选择蓝牙设备 <strong>YES_EPD</strong> →<br>
+      上传图片 → 处理完成 → 蓝牙发给 ESP32 → 驱动屏幕刷新显示
+    </div>
+  </div>
+
+  <!-- 功能模块 -->
+  <div class="row">
+    <div class="card highlight">
+      <div class="emoji">🖼️</div>
+      <div class="title">图片模式</div>
+      <div class="desc">选图 → 裁剪 → 加文字<br>→ 调色 → 发给设备</div>
+    </div>
+    <div class="card highlight">
+      <div class="emoji">📅</div>
+      <div class="title">日历模式</div>
+      <div class="desc">选年月 → 自动生成日历<br>→ 标注节假日 → 发给设备</div>
+    </div>
+    <div class="card">
+      <div class="emoji">⚫</div>
+      <div class="title">4 色屏</div>
+      <div class="desc">240×416<br>黑 / 白 / 黄 / 红</div>
+    </div>
+    <div class="card">
+      <div class="emoji">🔴</div>
+      <div class="title">6 色屏</div>
+      <div class="desc">400×600<br>黑 / 白 / 黄 / 红 / 蓝 / 绿</div>
+    </div>
+  </div>
+
+  <!-- 操作流程 -->
+  <div class="big-card">
+    <div class="emoji">📋</div>
+    <div class="title">图片模式操作步骤</div>
+    <div class="desc" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+      <span style="background:#1e3a5f;color:#60a5fa;padding:4px 14px;border-radius:20px;">① 选择图片</span>
+      <span style="background:#1e3a5f;color:#60a5fa;padding:4px 14px;border-radius:20px;">② 裁剪/旋转</span>
+      <span style="background:#1e3a5f;color:#60a5fa;padding:4px 14px;border-radius:20px;">③ 添加文字</span>
+      <span style="background:#1e3a5f;color:#60a5fa;padding:4px 14px;border-radius:20px;">④ 色彩转换</span>
+      <span style="background:#1a3a2a;color:#4ade80;padding:4px 14px;border-radius:20px;">⑤ 蓝牙发送</span>
+      <span style="background:#3a2a1a;color:#fb923c;padding:4px 14px;border-radius:20px;">⑥ 设备刷屏</span>
+    </div>
+  </div>
+
+  <!-- 页面结构 -->
+  <div class="big-card">
+    <div class="emoji">📄</div>
+    <div class="title">页面结构</div>
+    <div class="desc" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+      <span style="background:#2a2f3e;color:#cbd5e1;padding:4px 14px;border-radius:20px;">🏠 首页</span>
+      <span style="background:#2a2f3e;color:#cbd5e1;padding:4px 14px;border-radius:20px;">→ 🔑 登录/注册</span>
+      <span style="background:#1e2a48;color:#60a5fa;padding:4px 14px;border-radius:20px;border:1px solid #3b82f6;">→ 📊 控制面板</span>
+    </div>
+  </div>
+
+  <!-- 文件结构 -->
+  <div class="big-card">
+    <div class="emoji">📁</div>
+    <div class="title">源文件组成</div>
+    <div class="desc" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+      <span style="background:#2a2f3e;color:#cbd5e1;padding:4px 12px;border-radius:6px;">index.html</span>
+      <span style="background:#2a2f3e;color:#cbd5e1;padding:4px 12px;border-radius:6px;">login.html</span>
+      <span style="background:#2a2f3e;color:#cbd5e1;padding:4px 12px;border-radius:6px;">register.html</span>
+      <span style="background:#1e3a5f;color:#60a5fa;padding:4px 12px;border-radius:6px;">dashboard.html ⬅ 核心</span>
+      <span style="background:#2a2f3e;color:#cbd5e1;padding:4px 12px;border-radius:6px;">ble.js</span>
+      <span style="background:#2a2f3e;color:#cbd5e1;padding:4px 12px;border-radius:6px;">protocol.js</span>
+      <span style="background:#2a2f3e;color:#cbd5e1;padding:4px 12px;border-radius:6px;">dashboard.js</span>
+      <span style="background:#2a2f3e;color:#cbd5e1;padding:4px 12px;border-radius:6px;">auth.js</span>
+      <span style="background:#2a2f3e;color:#cbd5e1;padding:4px 12px;border-radius:6px;">holidays.js</span>
+      <span style="background:#2a2f3e;color:#cbd5e1;padding:4px 12px;border-radius:6px;">style.css</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>
