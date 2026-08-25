@@ -375,12 +375,16 @@
     }
     const prog = document.getElementById('progress' + prefix);
     prog.classList.remove('hidden');
+    const t0 = performance.now();
     try {
       const bleScreen = id === '6c' ? 1 : 0;
       await EPD.sendImage(packed, (pct) => {
         prog.innerHTML = `<div class="bar" style="width:${pct}%"></div><span>${pct}%</span>`;
       }, bleScreen);
-      prog.innerHTML = '<div class="bar" style="width:100%"></div><span>发送成功!</span>';
+      const secs = (performance.now() - t0) / 1000;
+      const kb = packed.length / 1024;
+      const kbps = kb / Math.max(secs, 0.001);
+      prog.innerHTML = `<div class="bar" style="width:100%"></div><span>发送成功! (${kb.toFixed(1)}KB / ${secs.toFixed(1)}秒 / ${kbps.toFixed(1)}KB/s)</span>`;
     } catch (e) {
       prog.innerHTML = '<span>发送失败: ' + e.message + '</span>';
     }
@@ -533,11 +537,15 @@
 
     const prog = document.getElementById('progress' + prefix);
     prog.classList.remove('hidden');
+    const t0 = performance.now();
     try {
       await EPD.sendImage(st.calPacked, (pct) => {
         prog.innerHTML = `<div class="bar" style="width:${pct}%"></div><span>${pct}%</span>`;
       }, 0);
-      prog.innerHTML = '<div class="bar" style="width:100%"></div><span>发送成功!</span>';
+      const secs = (performance.now() - t0) / 1000;
+      const kb = st.calPacked.length / 1024;
+      const kbps = kb / Math.max(secs, 0.001);
+      prog.innerHTML = `<div class="bar" style="width:100%"></div><span>发送成功! (${kb.toFixed(1)}KB / ${secs.toFixed(1)}秒 / ${kbps.toFixed(1)}KB/s)</span>`;
     } catch (e) {
       prog.innerHTML = '<span>发送失败: ' + e.message + '</span>';
     }
